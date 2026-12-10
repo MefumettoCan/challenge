@@ -62,6 +62,16 @@ h3{margin:22px 0 10px;font-size:17px}
 .grid td i{display:block;height:22px;min-width:22px;margin:2px;border-radius:5px;background:var(--cell)}
 .grid td i.on{background:var(--red)}
 .grid th.sel{color:var(--red)}.grid th.d{cursor:pointer}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.tab{min-height:40px;padding:0 16px;border-radius:999px;border:2px solid var(--ink);background:transparent;color:var(--ink);font-weight:700}
+.tab.on{background:var(--ink);color:var(--bg)}
+.wk{min-width:40px;min-height:36px;border-radius:8px;border:2px solid var(--line);background:transparent;color:var(--ink);font-weight:700}
+.wk.on{border-color:var(--red);color:var(--red)}
+.player{position:fixed;right:12px;bottom:12px;z-index:9;display:flex;gap:6px;align-items:center;padding:6px 6px 6px 14px;border-radius:999px;background:#161616;color:#fff;box-shadow:0 6px 24px rgba(0,0,0,.3);max-width:calc(100vw - 24px)}
+.player span{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
+.player button{width:40px;height:40px;border-radius:50%;border:0;background:#2b2b2b;color:#fff;font-size:16px}
+.player button.go{background:var(--red)}
+body{padding-bottom:70px}
 </style>
 </head>
 <body>
@@ -79,6 +89,7 @@ h3{margin:22px 0 10px;font-size:17px}
 <section class="band">
   <div class="wrap">
     <h2>Sıralama</h2>
+    <div class="tabs" id="tabs"></div>
     <div class="board" id="board"><div class="empty">Yükleniyor…</div></div>
     <div class="legend">Günlük tik sayısı: <i style="background:var(--cell)"></i>0 <i style="background:#f6b3a9"></i>1–2 <i style="background:#ee7a68"></i>3–5 <i style="background:var(--red)"></i>6</div>
   </div>
@@ -97,6 +108,8 @@ h3{margin:22px 0 10px;font-size:17px}
   </div>
 </section>
 
+<div class="player" id="player" hidden><span id="pTitle">Müzik</span><button id="pPlay" class="go" aria-label="Çal / durdur">▶</button><button id="pNext" aria-label="Sonraki şarkı">⏭</button><button id="pMute" aria-label="Sesi kapat">🔊</button></div>
+
 <script type="module">
 // =================== AYARLAR — sadece burayı düzenle ===================
 // 1) Supabase proje adresi ve public (anon/publishable) anahtar:
@@ -104,6 +117,10 @@ const SUPABASE_URL = "https://qlfqrlonheycjydygzvn.supabase.co";
 const SUPABASE_KEY = "sb_publishable_yrxFhTrGssd86fk7pXjiNw_ISsz6Grn";
 // 2) Challenge'ın başladığı gün (YYYY-AA-GG):
 const START = "2026-12-11";
+// 3) Ses klasörleri (repoda bu klasörlere mp3 yükle, site kendisi bulur):
+const REPO = "MefumettoCan/challenge";
+const MUSIC_DIR = "muzik";        // arka plan müzikleri
+const VOICE_DIR = "motivasyon";   // girişte çalan motivasyon sesleri
 // =======================================================================
 
 const H=()=>{const h={'apikey':SUPABASE_KEY,'Content-Type':'application/json'};if(!SUPABASE_KEY.startsWith('sb_'))h.Authorization='Bearer '+SUPABASE_KEY;return h};
@@ -134,7 +151,7 @@ const todayIdx=()=>diff(START,today());
 const slug=n=>n.trim().toLocaleLowerCase('tr-TR').replace(/\s+/g,'-').replace(/[\/.#$\[\]]/g,'').slice(0,40);
 async function hash(name,pin){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('chl:'+slug(name)+':'+pin));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 
-let players=[],me=null,myDoc=null,sel=null,writing=false,pending=null,connErr='';
+let view='week',wsel=null,players=[],me=null,myDoc=null,sel=null,writing=false,pending=null,connErr='';
 try{me=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}
 
 function score(p){
@@ -151,17 +168,35 @@ function renderHero(){
   $('dayBig').innerHTML=esc(t)+'<span> / 30</span>';
 }
 
+function rangeScore(p,from,to,wk){
+  let n=0;const d=p.days||{},w=p.weeks||{};
+  for(let i=from;i<=to;i++){const x=d[addDays(START,i)];if(x)for(const it of DAILY)if(x[it.k])n++}
+  for(const k of wk){const x=w[k];if(x)for(const it of WEEKLY)if(x[it.k])n++}
+  return n}
+function renderTabs(){
+  const ti=todayIdx(),cur=Math.min(WEEKS-1,Math.max(0,Math.floor(Math.max(0,ti)/7)));
+  if(wsel===null)wsel=cur;
+  let h='<button class="tab'+(view==='week'?' on':'')+'" data-v="week">Haftalık</button><button class="tab'+(view==='month'?' on':'')+'" data-v="month">Aylık</button>';
+  if(view==='week'){h+='<span class="mut small" style="margin-left:6px">Hafta:</span>';for(let i=0;i<WEEKS;i++)h+='<button class="wk'+(i===wsel?' on':'')+'" data-w="'+i+'"'+(i>cur&&ti>=0?' disabled':'')+'>'+(i+1)+'</button>'}
+  const t=$('tabs');t.innerHTML=h;
+  t.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{view=b.dataset.v;renderTabs();renderBoard()});
+  t.querySelectorAll('.wk').forEach(b=>b.onclick=()=>{wsel=+b.dataset.w;renderTabs();renderBoard()});
+}
 function renderBoard(){
+  renderTabs();
   const b=$('board');
   if(connErr){b.innerHTML='<div class="empty err">'+esc(connErr)+'</div>';return}
   if(!players.length){b.innerHTML='<div class="empty">Henüz kimse katılmadı. Aşağıdan ilk katılan sen ol.</div>';return}
-  const list=players.map(p=>({p,s:score(p)})).sort((a,b)=>b.s-a.s);
+  const from=view==='week'?wsel*7:0,to=view==='week'?Math.min(DAYS-1,wsel*7+6):DAYS-1;
+  const wks=view==='week'?[wsel]:Array.from({length:WEEKS},(_,i)=>i);
+  const max=(to-from+1)*DAILY.length+wks.length*WEEKLY.length,len=to-from+1;
+  const list=players.map(p=>({p,s:rangeScore(p,from,to,wks)})).sort((a,b)=>b.s-a.s);
   let rank=0,prev=null;
   b.innerHTML=list.map(({p,s},i)=>{
     if(s!==prev){rank=i+1;prev=s}
     const mine=me&&p.id===me.id;
-    const cells=Array.from({length:DAYS},(_,d)=>{const n=dayCount(p,addDays(START,d));return '<i style="background:'+shade(n)+'" title="'+(d+1)+'. gün: '+n+' tik"></i>'}).join('');
-    return '<div class="row'+(mine?' me':'')+'"><div class="rk">'+rank+'</div><div class="nm">'+esc(p.nick||p.id)+(mine?' <span class="mut small">(sen)</span>':'')+'<div class="small mut">%'+Math.round(s/MAX*100)+' tamamlandı</div></div><div class="pts">'+s+'</div><div class="strip">'+cells+'</div></div>'}).join('');
+    const cells=Array.from({length:len},(_,j)=>{const d=from+j,n=dayCount(p,addDays(START,d));return '<i style="background:'+shade(n)+'" title="'+(d+1)+'. gün: '+n+' tik"></i>'}).join('');
+    return '<div class="row'+(mine?' me':'')+'"><div class="rk">'+rank+'</div><div class="nm">'+esc(p.nick||p.id)+(mine?' <span class="mut small">(sen)</span>':'')+'<div class="small mut">%'+Math.round(s/max*100)+' · '+(view==='week'?(wsel+1)+'. hafta':'tüm ay')+'</div></div><div class="pts">'+s+'</div><div class="strip" style="grid-template-columns:repeat('+len+',minmax(0,1fr))">'+cells+'</div></div>'}).join('');
 }
 
 function renderLogin(m,msg){
@@ -248,8 +283,40 @@ async function refresh(){
   renderAll();
 }
 renderAll();
+setupAudio();
 if(SUPABASE_URL==='BURAYA'){connErr='Supabase ayarları henüz girilmemiş. index.html içindeki AYARLAR bölümünü doldur.';renderAll()}
 else{refresh();setInterval(refresh,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})}
+
+async function listDir(d){
+  try{const r=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+d);if(!r.ok)return[];
+    const j=await r.json();return j.filter(f=>f.type==='file'&&/\.(mp3|m4a|ogg|wav|aac)$/i.test(f.name)).map(f=>({url:'./'+d+'/'+encodeURIComponent(f.name),name:f.name.replace(/\.[^.]+$/,'')}))}
+  catch(e){return[]}}
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+async function setupAudio(){
+  const [music,voices]=await Promise.all([listDir(MUSIC_DIR),listDir(VOICE_DIR)]);
+  if(!music.length&&!voices.length)return;
+  const P=$('player');P.hidden=false;
+  const voice=new Audio(),track=new Audio();voice.volume=1;track.volume=.35;
+  const list=shuffle(music.slice());let idx=0,started=false,playing=false;
+  let muted=false;try{muted=localStorage.getItem('challenge-muted')==='1'}catch(e){}
+  const ui=()=>{$('pPlay').textContent=playing?'⏸':'▶';$('pMute').textContent=muted?'🔇':'🔊';voice.muted=track.muted=muted;
+    $('pTitle').textContent=!started?'Sesi açmak için dokun':(voice.src&&!voice.paused?'Motivasyon':(list[idx]?.name||'Müzik'))};
+  const playTrack=()=>{if(!list.length){playing=false;ui();return}track.src=list[idx].url;track.play().then(()=>{playing=true;ui()}).catch(()=>{started=false;playing=false;ui()})};
+  track.onended=()=>{idx=(idx+1)%list.length;playTrack()};
+  voice.onended=()=>{voice.removeAttribute('src');playTrack()};
+  const start=()=>{if(started)return;started=true;playing=true;
+    if(voices.length){voice.src=voices[Math.floor(Math.random()*voices.length)].url;voice.play().then(ui).catch(()=>{started=false;playing=false;ui()})}
+    else playTrack();ui()};
+  $('pPlay').onclick=e=>{e.stopPropagation();if(!started)return start();
+    const a=voice.src&&!voice.ended&&voice.getAttribute('src')?voice:track;
+    if(playing){a.pause();playing=false}else{a.play().catch(()=>{});playing=true}ui()};
+  $('pNext').onclick=e=>{e.stopPropagation();if(!started)return start();voice.pause();voice.removeAttribute('src');idx=(idx+1)%Math.max(1,list.length);playTrack()};
+  $('pMute').onclick=e=>{e.stopPropagation();muted=!muted;try{localStorage.setItem('challenge-muted',muted?'1':'0')}catch(err){}ui()};
+  ui();
+  start();
+  const first=e=>{if(started||e.target.closest?.('#player'))return;start()};
+  document.addEventListener('pointerdown',first);document.addEventListener('keydown',first);
+}
 </script>
 </body>
 </html>
