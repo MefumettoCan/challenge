@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>30 günlük challenge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141414);--ink:light-dark(#161616,#f2f0ea);--mut:light-dark(#6b6b6b,#a3a09a);--red:#e8432e;--yel:#ffd23f;--card:light-dark(#f4f2ee,#1f1f1f);--line:light-dark(#e1ded7,#2e2e2e);--cell:light-dark(#e9e6df,#2a2a2a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
+h2{font-size:32px}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+button,input{font:inherit;font-size:16px}button{cursor:pointer}:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:700}
+.btn.ghost{background:transparent;color:var(--ink)}.btn:disabled{opacity:.4;cursor:not-allowed}
+.mut{color:var(--mut)}.small{font-size:13px}.err{color:var(--red);font-weight:700}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.hero{background:var(--red);color:#fff}
+.hero .wrap{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:flex-end;justify-content:space-between}
+.hero h1{font-size:clamp(34px,6vw,52px)}
+.hero p{margin:8px 0 0;max-width:60ch;opacity:.92}
+.daybig{font-family:"Archivo Black";font-size:clamp(44px,9vw,84px);line-height:.9;white-space:nowrap}
+.daybig span{font-size:.4em;opacity:.8}
+
+.board{display:grid;gap:10px;margin-top:18px}
+.row{display:grid;grid-template-columns:40px minmax(0,1fr) 64px;gap:4px 14px;align-items:center;padding:12px 14px;border-radius:12px;background:var(--card)}
+.row.me{outline:2px solid var(--red)}
+.rk{font-family:"Archivo Black";font-size:24px;text-align:center}
+.row:first-child .rk{color:var(--red)}
+.nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pts{font-family:"Archivo Black";font-size:26px;text-align:right;white-space:nowrap}
+.strip{grid-column:2/4;display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:2px}
+.strip i{height:14px;border-radius:2px;background:var(--cell)}
+.empty{padding:20px;border:2px dashed var(--line);border-radius:12px;color:var(--mut)}
+.legend{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mut);margin-top:10px;flex-wrap:wrap}
+.legend i{width:14px;height:14px;border-radius:2px;display:inline-block}
+
+.mine{background:var(--card)}
+.join{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.join input{min-height:44px;border-radius:10px;border:2px solid var(--ink);padding:0 12px;background:var(--bg);color:var(--ink);width:min(260px,100%)}
+.join input.pin{width:120px;letter-spacing:.3em}
+.dnav{display:flex;align-items:center;gap:10px;margin:16px 0}
+.dnav .btn{width:44px;padding:0}.dnav b{font-size:18px;text-align:center}
+.ticks{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.tk{display:flex;gap:12px;align-items:center;min-height:64px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);text-align:left;font-weight:600;transition:transform .12s}
+.tk .bx{flex:none;width:30px;height:30px;border-radius:8px;border:2px solid var(--ink);display:grid;place-items:center;font-weight:900}
+.tk.on{border-color:var(--ink);background:var(--yel);color:#161616}.tk.on .bx{background:#161616;color:var(--yel);border-color:#161616}
+.tk:active{transform:scale(.97)}
+.tk small{display:block;font-weight:400;font-size:13px;opacity:.75}
+h3{margin:22px 0 10px;font-size:17px}
+.sum{display:flex;gap:24px;flex-wrap:wrap;margin-top:6px}.sum b{font-family:"Archivo Black";font-size:24px;display:block}
+
+.grid{border-collapse:collapse;font-size:13px}
+.grid th,.grid td{padding:0;text-align:center}
+.grid th{font-weight:600;color:var(--mut);height:26px;min-width:26px}
+.grid th.lab{text-align:left;padding-right:10px;white-space:nowrap;color:var(--ink)}
+.grid td i{display:block;height:22px;min-width:22px;margin:2px;border-radius:5px;background:var(--cell)}
+.grid td i.on{background:var(--red)}
+.grid th.sel{color:var(--red)}.grid th.d{cursor:pointer}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+  <div class="wrap">
+    <div>
+      <h1>30 günlük challenge</h1>
+      <p>Her tamamlanan hedef bir tik. Ay sonunda en çok tiki olan kazanır.</p>
+    </div>
+    <div class="daybig" id="dayBig">–<span> / 30</span></div>
+  </div>
+</header>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Sıralama</h2>
+    <div class="board" id="board"><div class="empty">Yükleniyor…</div></div>
+    <div class="legend">Günlük tik sayısı: <i style="background:var(--cell)"></i>0 <i style="background:#f6b3a9"></i>1–2 <i style="background:#ee7a68"></i>3–5 <i style="background:var(--red)"></i>6</div>
+  </div>
+</section>
+
+<section class="band mine">
+  <div class="wrap" id="mine"><h2>Benim günüm</h2><p class="mut">Bağlanıyor…</p></div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>30 günlük tablom</h2>
+    <p class="mut small">Bir güne dokununca yukarıda o günün tiklerini düzenleyebilirsin.</p>
+    <div class="scroll"><table class="grid" id="grid"></table></div>
+    <p class="mut small" style="margin-top:28px">Kurallar: günlük 6 hedef (her biri 1 tik) + haftalık 1 yürüyüş hedefi (1 tik). 30 günde en fazla 185 tik. Geçmiş günlere sonradan tik atılabilir, gelecek günlere atılamaz. Tikler dürüstlük esasına dayanır.</p>
+  </div>
+</section>
+
+<script type="module">
+// =================== AYARLAR — sadece burayı düzenle ===================
+// 1) Supabase proje adresi ve public (anon/publishable) anahtar:
+const SUPABASE_URL = "https://qlfqrlonheycjydygzvn.supabase.co";
+const SUPABASE_KEY = "sb_publishable_yrxFhTrGssd86fk7pXjiNw_ISsz6Grn";
+// 2) Challenge'ın başladığı gün (YYYY-AA-GG):
+const START = "2026-12-11";
+// =======================================================================
+
+const H=()=>{const h={'apikey':SUPABASE_KEY,'Content-Type':'application/json'};if(!SUPABASE_KEY.startsWith('sb_'))h.Authorization='Bearer '+SUPABASE_KEY;return h};
+async function rpc(fn,args){const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:H(),body:JSON.stringify(args)});if(!r.ok)throw new Error((await r.text()).slice(0,200));return r.json()}
+async function loadPlayers(){const r=await fetch(SUPABASE_URL+'/rest/v1/players?select=id,nick,days,weeks',{headers:H()});if(!r.ok)throw new Error((await r.text()).slice(0,200));return r.json()}
+
+const DAILY=[
+  {k:'wake',t:'En geç 08.30 kalkış',s:'Alarmı ertelemek yok'},
+  {k:'sport',t:'1 saat spor',s:'Ne olursa, 60 dakika'},
+  {k:'cal',t:'En fazla 2500 kalori',s:'Günün toplamı'},
+  {k:'hobby',t:'2 saat hobi',s:'Ekran kaydırmak sayılmaz'},
+  {k:'water',t:'2 litre su',s:'Yaklaşık 8 bardak'},
+  {k:'sleep',t:'7 saat uyku',s:'Gece en az 7 saat'}];
+const WEEKLY=[
+  {k:'walk',t:'1–2 saat yürüyüş',s:'Bu hafta içinde'}];
+const DAYS=30,WEEKS=Math.ceil(DAYS/7),MAX=DAYS*DAILY.length+WEEKS*WEEKLY.length;
+const LS='challenge-login';
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+const diff=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+const trDate=s=>parse(s).toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'short'});
+const today=()=>ymd(new Date());
+const todayIdx=()=>diff(START,today());
+const slug=n=>n.trim().toLocaleLowerCase('tr-TR').replace(/\s+/g,'-').replace(/[\/.#$\[\]]/g,'').slice(0,40);
+async function hash(name,pin){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('chl:'+slug(name)+':'+pin));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+
+let players=[],me=null,myDoc=null,sel=null,writing=false,pending=null,connErr='';
+try{me=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}
+
+function score(p){
+  let n=0;const d=p.days||{},w=p.weeks||{};
+  for(const k in d){const i=diff(START,k);if(i<0||i>=DAYS)continue;for(const it of DAILY)if(d[k][it.k])n++}
+  for(const k in w){const i=+k;if(i<0||i>=WEEKS)continue;for(const it of WEEKLY)if(w[k][it.k])n++}
+  return n}
+const dayCount=(p,date)=>{const x=(p.days||{})[date];return x?DAILY.filter(it=>x[it.k]).length:0};
+const shade=n=>n===0?'var(--cell)':n<=2?'#f6b3a9':n<=5?'#ee7a68':'var(--red)';
+
+function renderHero(){
+  const i=todayIdx();
+  const t=i<0?'T–'+(-i):i>=DAYS?'Bitti':String(i+1);
+  $('dayBig').innerHTML=esc(t)+'<span> / 30</span>';
+}
+
+function renderBoard(){
+  const b=$('board');
+  if(connErr){b.innerHTML='<div class="empty err">'+esc(connErr)+'</div>';return}
+  if(!players.length){b.innerHTML='<div class="empty">Henüz kimse katılmadı. Aşağıdan ilk katılan sen ol.</div>';return}
+  const list=players.map(p=>({p,s:score(p)})).sort((a,b)=>b.s-a.s);
+  let rank=0,prev=null;
+  b.innerHTML=list.map(({p,s},i)=>{
+    if(s!==prev){rank=i+1;prev=s}
+    const mine=me&&p.id===me.id;
+    const cells=Array.from({length:DAYS},(_,d)=>{const n=dayCount(p,addDays(START,d));return '<i style="background:'+shade(n)+'" title="'+(d+1)+'. gün: '+n+' tik"></i>'}).join('');
+    return '<div class="row'+(mine?' me':'')+'"><div class="rk">'+rank+'</div><div class="nm">'+esc(p.nick||p.id)+(mine?' <span class="mut small">(sen)</span>':'')+'<div class="small mut">%'+Math.round(s/MAX*100)+' tamamlandı</div></div><div class="pts">'+s+'</div><div class="strip">'+cells+'</div></div>'}).join('');
+}
+
+function renderLogin(m,msg){
+  m.innerHTML='<h2>Benim günüm</h2><p>Adını ve 4 haneli bir PIN yaz. İlk kez giriyorsan hesabın açılır, sonra başka cihazdan da aynı ad ve PIN ile girersin.</p>'+
+    '<form class="join" id="loginF"><input id="nick" maxlength="24" placeholder="Adın" aria-label="Adın" required autocomplete="nickname">'+
+    '<input id="pin" class="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="PIN" aria-label="4 haneli PIN" required>'+
+    '<button class="btn">Gir / Katıl</button></form>'+(msg?'<p class="err">'+esc(msg)+'</p>':'');
+  $('loginF').addEventListener('submit',login);
+}
+async function login(e){
+  e.preventDefault();
+  const nick=$('nick').value.trim(),pin=$('pin').value.trim();
+  if(!slug(nick)||!/^\d{4}$/.test(pin))return renderLogin($('mine'),'Ad boş olamaz, PIN 4 rakam olmalı.');
+  const id=slug(nick),h=await hash(nick,pin);
+  try{
+    const ok=await rpc('join_or_login',{p_id:id,p_nick:nick,p_pin:h});
+    if(!ok)return renderLogin($('mine'),'Bu ad alınmış ve PIN yanlış.');
+    me={id,pin:h};localStorage.setItem(LS,JSON.stringify(me));
+    await refresh();
+  }catch(err){renderLogin($('mine'),'Bağlantı hatası: '+err.message)}
+}
+
+function renderMine(){
+  const m=$('mine');
+  if(connErr){m.innerHTML='<h2>Benim günüm</h2><p class="err">'+esc(connErr)+'</p>';return}
+  if(!me){renderLogin(m);return}
+  if(!myDoc){m.innerHTML='<h2>Benim günüm</h2><p class="mut">Yükleniyor…</p>';return}
+  const ti=todayIdx();
+  if(ti<0){m.innerHTML='<h2>Benim günüm</h2><p>Merhaba '+esc(myDoc.nick)+'! Challenge '+esc(trDate(START))+' günü başlıyor. Hazırlan.</p>'+logoutBtn();bindLogout();return}
+  const last=Math.min(DAYS-1,ti);
+  if(sel===null)sel=last;
+  sel=Math.min(Math.max(0,sel),last);
+  const date=addDays(START,sel),wk=Math.floor(sel/7);
+  const d=(myDoc.days||{})[date]||{},w=(myDoc.weeks||{})[wk]||{};
+  const btn=(it,on,kind)=>'<button class="tk'+(on?' on':'')+'" data-kind="'+kind+'" data-k="'+it.k+'" aria-pressed="'+on+'"><span class="bx">'+(on?'✓':'')+'</span><span>'+esc(it.t)+'<small>'+esc(it.s)+'</small></span></button>';
+  m.innerHTML='<h2>Benim günüm</h2>'+
+   '<div class="sum"><div><b>'+esc(myDoc.nick)+'</b><span class="mut small">oyuncu</span></div><div><b>'+score(myDoc)+'</b><span class="mut small">toplam tik</span></div><div><b>'+dayCount(myDoc,date)+'/'+DAILY.length+'</b><span class="mut small">bu gün</span></div></div>'+
+   '<div class="dnav"><button class="btn ghost" id="prev" aria-label="Önceki gün"'+(sel<=0?' disabled':'')+'>‹</button><b>'+(sel+1)+'. gün · '+esc(trDate(date))+'</b><button class="btn ghost" id="next" aria-label="Sonraki gün"'+(sel>=last?' disabled':'')+'>›</button></div>'+
+   '<div class="ticks">'+DAILY.map(it=>btn(it,!!d[it.k],'d')).join('')+'</div>'+
+   '<h3>'+(wk+1)+'. hafta hedefi <span class="mut small">('+(wk*7+1)+'–'+Math.min(DAYS,wk*7+7)+'. günler)</span></h3>'+
+   '<div class="ticks">'+WEEKLY.map(it=>btn(it,!!w[it.k],'w')).join('')+'</div>'+logoutBtn();
+  $('prev').onclick=()=>{sel--;renderMine();renderGrid()};
+  $('next').onclick=()=>{sel++;renderMine();renderGrid()};
+  m.querySelectorAll('.tk').forEach(b=>b.onclick=()=>toggle(b.dataset.kind,b.dataset.k,date,wk));
+  bindLogout();
+}
+const logoutBtn=()=>'<p style="margin-top:18px"><button class="btn ghost" id="logout" style="min-height:36px;font-size:14px">Çıkış yap</button></p>';
+function bindLogout(){$('logout').onclick=()=>{localStorage.removeItem(LS);me=null;myDoc=null;renderAll()}}
+
+function renderGrid(){
+  const g=$('grid');
+  if(!myDoc){g.innerHTML='<tr><td class="mut" style="text-align:left">Giriş yaptıktan sonra burada görünecek.</td></tr>';return}
+  const ti=todayIdx();
+  let h='<tr><th class="lab"></th>'+Array.from({length:DAYS},(_,i)=>'<th class="d'+(i===sel?' sel':'')+'" data-i="'+i+'">'+(i+1)+'</th>').join('')+'</tr>';
+  for(const it of DAILY)h+='<tr><th class="lab">'+esc(it.t)+'</th>'+Array.from({length:DAYS},(_,i)=>{const x=(myDoc.days||{})[addDays(START,i)];return '<td><i class="'+(x&&x[it.k]?'on':'')+'"></i></td>'}).join('')+'</tr>';
+  for(const it of WEEKLY)h+='<tr><th class="lab">'+esc(it.t)+'</th>'+Array.from({length:WEEKS},(_,w)=>{const x=(myDoc.weeks||{})[w];return '<td colspan="'+Math.min(7,DAYS-w*7)+'"><i class="'+(x&&x[it.k]?'on':'')+'"></i></td>'}).join('')+'</tr>';
+  g.innerHTML=h;
+  g.querySelectorAll('th.d').forEach(th=>th.onclick=()=>{const i=+th.dataset.i;if(i>ti)return;sel=i;renderMine();renderGrid();$('mine').scrollIntoView({behavior:'smooth'})});
+}
+
+function toggle(kind,k,date,wk){
+  const next=JSON.parse(JSON.stringify(myDoc));
+  next.days=next.days||{};next.weeks=next.weeks||{};
+  if(kind==='d'){const o=next.days[date]||{};o[k]=!o[k];next.days[date]=o}
+  else{const o=next.weeks[wk]||{};o[k]=!o[k];next.weeks[wk]=o}
+  myDoc=next;renderAll();save(next)}
+async function save(data){
+  if(writing){pending=data;return}
+  writing=true;
+  try{const ok=await rpc('save_player',{p_id:me.id,p_pin:me.pin,p_days:data.days||{},p_weeks:data.weeks||{}});if(!ok)throw new Error('PIN geçersiz, tekrar giriş yap.')}
+  catch(e){const p=document.createElement('p');p.className='err';p.textContent='Kaydedilemedi: '+e.message;$('mine').appendChild(p)}
+  writing=false;
+  if(pending){const p=pending;pending=null;save(p)}
+}
+
+function renderAll(){renderHero();renderBoard();renderMine();renderGrid()}
+
+async function refresh(){
+  if(writing||pending)return;
+  try{
+    players=await loadPlayers();connErr='';
+    if(me){const p=players.find(x=>x.id===me.id);if(p)myDoc=p;else{localStorage.removeItem(LS);me=null;myDoc=null}}
+  }catch(e){connErr='Veritabanına bağlanılamadı: '+e.message}
+  renderAll();
+}
+renderAll();
+if(SUPABASE_URL==='BURAYA'){connErr='Supabase ayarları henüz girilmemiş. index.html içindeki AYARLAR bölümünü doldur.';renderAll()}
+else{refresh();setInterval(refresh,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})}
+</script>
+</body>
+</html>
