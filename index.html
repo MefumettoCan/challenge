@@ -96,7 +96,7 @@ body{padding-bottom:170px}
     <h2>Sıralama</h2>
     <div class="tabs" id="tabs"></div>
     <div class="board" id="board"><div class="empty">Yükleniyor…</div></div>
-    <div class="legend">Günlük tik sayısı: <i style="background:var(--cell)"></i>0 <i style="background:#f6b3a9"></i>1–3 <i style="background:#ee7a68"></i>4–7 <i style="background:var(--red)"></i>8</div>
+    <div class="legend">Günlük tik sayısı: <i style="background:var(--cell)"></i>0 <i style="background:#f6b3a9"></i>1–3 <i style="background:#ee7a68"></i>4–8 <i style="background:var(--red)"></i>9</div>
   </div>
 </section>
 
@@ -109,7 +109,7 @@ body{padding-bottom:170px}
     <h2>30 günlük tablom</h2>
     <p class="mut small">Bir güne dokununca yukarıda o günün tiklerini düzenleyebilirsin.</p>
     <div class="scroll"><table class="grid" id="grid"></table></div>
-    <p class="mut small" style="margin-top:28px">Kurallar: günlük 8 hedef (her biri 1 tik) + haftalık 1 yürüyüş hedefi (1 tik). 30 günde en fazla 245 tik. Geçmiş günlere sonradan tik atılabilir, gelecek günlere atılamaz. Tikler dürüstlük esasına dayanır.</p>
+    <p class="mut small" style="margin-top:28px">Kurallar: günlük 9 hedef, her biri 1 tik. 30 günde en fazla 270 tik. Geçmiş günlere sonradan tik atılabilir, gelecek günlere atılamaz. Tikler dürüstlük esasına dayanır.</p>
   </div>
 </section>
 
@@ -142,9 +142,9 @@ const DAILY=[
   {k:'water',t:'2 litre su',s:'Yaklaşık 8 bardak'},
   {k:'sleep',t:'7 saat uyku',s:'Gece en az 7 saat'},
   {k:'screen',t:'2 saatten az ekran süresi',s:'Telefonun ekran süresine bak'},
-  {k:'lol',t:'2 saatten az LoL',s:'League of Legends, günlük toplam'}];
-const WEEKLY=[
-  {k:'walk',t:'1–2 saat yürüyüş',s:'Bu hafta içinde'}];
+  {k:'lol',t:'2 saatten az LoL',s:'League of Legends, günlük toplam'},
+  {k:'steps',t:'7 bin adım',s:'Telefon ya da saatteki adım sayısı'}];
+const WEEKLY=[];
 const DAYS=30,WEEKS=Math.ceil(DAYS/7),MAX=DAYS*DAILY.length+WEEKS*WEEKLY.length;
 const LS='challenge-login';
 
@@ -245,8 +245,8 @@ function renderMine(){
    '<div class="sum"><div><b>'+esc(myDoc.nick)+'</b><span class="mut small">oyuncu</span></div><div><b>'+score(myDoc)+'</b><span class="mut small">toplam tik</span></div><div><b>'+dayCount(myDoc,date)+'/'+DAILY.length+'</b><span class="mut small">bu gün</span></div></div>'+
    '<div class="dnav"><button class="btn ghost" id="prev" aria-label="Önceki gün"'+(sel<=0?' disabled':'')+'>‹</button><b>'+(sel+1)+'. gün · '+esc(trDate(date))+'</b><button class="btn ghost" id="next" aria-label="Sonraki gün"'+(sel>=last?' disabled':'')+'>›</button></div>'+
    '<div class="ticks">'+DAILY.map(it=>btn(it,!!d[it.k],'d')).join('')+'</div>'+
-   '<h3>'+(wk+1)+'. hafta hedefi <span class="mut small">('+(wk*7+1)+'–'+Math.min(DAYS,wk*7+7)+'. günler)</span></h3>'+
-   '<div class="ticks">'+WEEKLY.map(it=>btn(it,!!w[it.k],'w')).join('')+'</div>'+logoutBtn();
+   (WEEKLY.length?'<h3>'+(wk+1)+'. hafta hedefi <span class="mut small">('+(wk*7+1)+'–'+Math.min(DAYS,wk*7+7)+'. günler)</span></h3>'+
+   '<div class="ticks">'+WEEKLY.map(it=>btn(it,!!w[it.k],'w')).join('')+'</div>':'')+logoutBtn();
   $('prev').onclick=()=>{sel--;renderMine();renderGrid()};
   $('next').onclick=()=>{sel++;renderMine();renderGrid()};
   m.querySelectorAll('.tk').forEach(b=>b.onclick=()=>toggle(b.dataset.kind,b.dataset.k,date,wk));
