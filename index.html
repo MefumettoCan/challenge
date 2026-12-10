@@ -67,11 +67,16 @@ h3{margin:22px 0 10px;font-size:17px}
 .tab.on{background:var(--ink);color:var(--bg)}
 .wk{min-width:40px;min-height:36px;border-radius:8px;border:2px solid var(--line);background:transparent;color:var(--ink);font-weight:700}
 .wk.on{border-color:var(--red);color:var(--red)}
-.player{position:fixed;right:12px;bottom:12px;z-index:9;display:flex;gap:6px;align-items:center;padding:6px 6px 6px 14px;border-radius:999px;background:#161616;color:#fff;box-shadow:0 6px 24px rgba(0,0,0,.3);max-width:calc(100vw - 24px)}
+.dock{position:fixed;right:12px;bottom:12px;left:12px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
+.dock>*{pointer-events:auto}
+[hidden]{display:none!important}
+.spot{width:min(380px,100%);height:80px;border-radius:12px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.3)}
+.spot iframe{display:block;border:0;width:100%;height:80px}
+.player{display:flex;gap:6px;align-items:center;padding:6px 6px 6px 14px;border-radius:999px;background:#161616;color:#fff;box-shadow:0 6px 24px rgba(0,0,0,.3);max-width:calc(100vw - 24px)}
 .player span{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
 .player button{width:40px;height:40px;border-radius:50%;border:0;background:#2b2b2b;color:#fff;font-size:16px}
 .player button.go{background:var(--red)}
-body{padding-bottom:70px}
+body{padding-bottom:170px}
 </style>
 </head>
 <body>
@@ -108,7 +113,7 @@ body{padding-bottom:70px}
   </div>
 </section>
 
-<div class="player" id="player" hidden><span id="pTitle">Müzik</span><button id="pPlay" class="go" aria-label="Çal / durdur">▶</button><button id="pNext" aria-label="Sonraki şarkı">⏭</button><button id="pMute" aria-label="Sesi kapat">🔊</button></div>
+<div class="dock"><div class="player" id="player" hidden><span id="pTitle">Müzik</span><button id="pPlay" class="go" aria-label="Çal / durdur">▶</button><button id="pNext" aria-label="Sonraki şarkı">⏭</button><button id="pMute" aria-label="Sesi kapat">🔊</button></div><div class="spot" id="spot" hidden><div id="spotEmbed"></div></div></div>
 
 <script type="module">
 // =================== AYARLAR — sadece burayı düzenle ===================
@@ -121,6 +126,8 @@ const START = "2026-12-11";
 const REPO = "MefumettoCan/challenge";
 const MUSIC_DIR = "muzik";        // arka plan müzikleri
 const VOICE_DIR = "motivasyon";   // girişte çalan motivasyon sesleri
+// 4) Spotify şarkı / playlist / albüm linki (boş bırakırsan Spotify çalar gizlenir):
+const SPOTIFY = "https://open.spotify.com/intl-tr/track/6Bn4zknR1mHMQYVUj8Bysn";
 // =======================================================================
 
 const H=()=>{const h={'apikey':SUPABASE_KEY,'Content-Type':'application/json'};if(!SUPABASE_KEY.startsWith('sb_'))h.Authorization='Bearer '+SUPABASE_KEY;return h};
@@ -283,10 +290,20 @@ async function refresh(){
   renderAll();
 }
 renderAll();
+setupSpotify();
 setupAudio();
 if(SUPABASE_URL==='BURAYA'){connErr='Supabase ayarları henüz girilmemiş. index.html içindeki AYARLAR bölümünü doldur.';renderAll()}
 else{refresh();setInterval(refresh,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})}
 
+let spotCtl=null,spotWant=false;
+function setupSpotify(){
+  const m=SPOTIFY.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(track|playlist|album|artist|episode|show)\/([A-Za-z0-9]+)/);
+  if(!m)return;
+  $('spot').hidden=false;
+  window.onSpotifyIframeApiReady=API=>{API.createController($('spotEmbed'),{uri:'spotify:'+m[1]+':'+m[2],width:'100%',height:80},c=>{spotCtl=c;if(spotWant)c.play()})};
+  const sc=document.createElement('script');sc.src='https://open.spotify.com/embed/iframe-api/v1';sc.async=true;document.body.appendChild(sc);
+}
+const playSpotify=()=>{spotWant=true;if(spotCtl)try{spotCtl.play()}catch(e){}};
 async function listDir(d){
   try{const r=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+d);if(!r.ok)return[];
     const j=await r.json();return j.filter(f=>f.type==='file'&&/\.(mp3|m4a|ogg|wav|aac)$/i.test(f.name)).map(f=>({url:'./'+d+'/'+encodeURIComponent(f.name),name:f.name.replace(/\.[^.]+$/,'')}))}
@@ -294,14 +311,14 @@ async function listDir(d){
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 async function setupAudio(){
   const [music,voices]=await Promise.all([listDir(MUSIC_DIR),listDir(VOICE_DIR)]);
-  if(!music.length&&!voices.length)return;
+  if(!music.length&&!voices.length){if(SPOTIFY){const f=()=>{playSpotify();document.removeEventListener('pointerdown',f)};document.addEventListener('pointerdown',f)}return}
   const P=$('player');P.hidden=false;
   const voice=new Audio(),track=new Audio();voice.volume=1;track.volume=.35;
   const list=shuffle(music.slice());let idx=0,started=false,playing=false;
   let muted=false;try{muted=localStorage.getItem('challenge-muted')==='1'}catch(e){}
   const ui=()=>{$('pPlay').textContent=playing?'⏸':'▶';$('pMute').textContent=muted?'🔇':'🔊';voice.muted=track.muted=muted;
     $('pTitle').textContent=!started?'Sesi açmak için dokun':(voice.src&&!voice.paused?'Motivasyon':(list[idx]?.name||'Müzik'))};
-  const playTrack=()=>{if(!list.length){playing=false;ui();return}track.src=list[idx].url;track.play().then(()=>{playing=true;ui()}).catch(()=>{started=false;playing=false;ui()})};
+  const playTrack=()=>{if(!list.length){playing=false;ui();playSpotify();return}track.src=list[idx].url;track.play().then(()=>{playing=true;ui()}).catch(()=>{started=false;playing=false;ui()})};
   track.onended=()=>{idx=(idx+1)%list.length;playTrack()};
   voice.onended=()=>{voice.removeAttribute('src');playTrack()};
   const start=()=>{if(started)return;started=true;playing=true;
@@ -310,6 +327,7 @@ async function setupAudio(){
   $('pPlay').onclick=e=>{e.stopPropagation();if(!started)return start();
     const a=voice.src&&!voice.ended&&voice.getAttribute('src')?voice:track;
     if(playing){a.pause();playing=false}else{a.play().catch(()=>{});playing=true}ui()};
+  if(!list.length)$('pNext').hidden=true;
   $('pNext').onclick=e=>{e.stopPropagation();if(!started)return start();voice.pause();voice.removeAttribute('src');idx=(idx+1)%Math.max(1,list.length);playTrack()};
   $('pMute').onclick=e=>{e.stopPropagation();muted=!muted;try{localStorage.setItem('challenge-muted',muted?'1':'0')}catch(err){}ui()};
   ui();
